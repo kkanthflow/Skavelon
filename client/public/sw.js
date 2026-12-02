@@ -12,18 +12,15 @@
  * On fetch    → route to the appropriate strategy
  */
 
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3"; // bumped for the 2026 redesign: purges the previous site's caches
 const STATIC_CACHE   = `Skavelon-static-${CACHE_VERSION}`;
 const FONT_CACHE     = `Skavelon-fonts-${CACHE_VERSION}`;
 const IMAGE_CACHE    = `Skavelon-images-${CACHE_VERSION}`;
 
 /** Assets to pre-cache during install */
-const PRECACHE_ASSETS = [
-  "/",
-  "/index.html",
-  "/logo.webp",
-  "/robots.txt",
-];
+// Every entry must exist: a single 404 makes cache.addAll() reject and the
+// worker fails to install (the previous list referenced a missing /logo.webp).
+const PRECACHE_ASSETS = ["/", "/brand/logo-64.webp"];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // INSTALL — pre-cache shell assets
@@ -51,7 +48,6 @@ self.addEventListener("activate", (event) => {
           keys
             .filter((key) => !validCaches.has(key))
             .map((key) => {
-              console.log("[SW] Deleting old cache:", key);
               return caches.delete(key);
             })
         )

@@ -1,362 +1,292 @@
-import { useState, useEffect } from 'react';
-import { useLocation } from 'wouter';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { toast } from 'sonner';
-import emailjs from '@emailjs/browser';
-import { Mail, Phone, MapPin, Send } from 'lucide-react';
-import { useSEO } from "@/hooks/useSEO";
-import { motion } from 'framer-motion';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { Link, useSearch } from "wouter";
+import emailjs from "@emailjs/browser";
+import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
+import { ArrowUpRight, Mail } from "lucide-react";
+import { getRouteMeta } from "@/content/routes";
+import { SITE } from "@/content/site";
+import { SERVICES } from "@/content/services";
+import { Annotation, Breadcrumbs } from "@/components/kit";
+import { RevealText } from "@/components/motion/Reveal";
+
+/* ---------------------------------------------------------------------------
+   Enquiry options. `key` is used in ?service= deep links from other pages.
+--------------------------------------------------------------------------- */
+const OPTIONS = [
+  ...SERVICES.map((s) => ({ key: s.enquiryKey, label: s.shortName, request: s.slug === "cybersecurity" ? "Security Consultation" : s.slug === "it-consulting" ? "Consultation Request" : "Project Enquiry" })),
+  { key: "products", label: "Products (LeakGuard / Coreflow)", request: "Product Interest" },
+  { key: "general", label: "Something else", request: "General Inquiry" },
+] as const;
+
+type OptionKey = (typeof OPTIONS)[number]["key"];
+
+/** Legacy ?division= values from the previous site still pre-select correctly. */
+function resolveInitial(search: string): OptionKey {
+  const p = new URLSearchParams(search);
+  const s = p.get("service");
+  if (s && OPTIONS.some((o) => o.key === s)) return s as OptionKey;
+  const d = p.get("division");
+  if (d === "Cybersecurity") return "cybersecurity";
+  if (d === "AppDevelopment") return "mobile-development";
+  return "general";
+}
+
+interface FormState {
+  name: string;
+  email: string;
+  company: string;
+  message: string;
+  website: string; // honeypot — must stay empty
+}
+
+const EMPTY: FormState = { name: "", email: "", company: "", message: "", website: "" };
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function validate(f: FormState) {
+  const e: Partial<Record<keyof FormState, string>> = {};
+  if (f.name.trim().length < 2) e.name = "Please enter your name.";
+  else if (f.name.length > 100) e.name = "Please keep your name under 100 characters.";
+  if (!EMAIL_RE.test(f.email.trim())) e.email = "Please enter a valid email address.";
+  if (f.company.length > 120) e.company = "Please keep this under 120 characters.";
+  if (f.message.trim().length < 20) e.message = "Please tell us a little more (at least 20 characters).";
+  else if (f.message.length > 5000) e.message = "Please keep your message under 5,000 characters.";
+  return e;
+}
 
 export default function Contact() {
-  useSEO({
-    title: "Contact Us",
-    description: "Get in touch with Skavelon for inquiries regarding app development or cybersecurity solutions.",
-  });
-  const [location] = useLocation();
-  const getInitialDivision = (): 'AppDevelopment' | 'Cybersecurity' | 'Both' => {
-    if (typeof window === 'undefined') return 'Both';
-    const searchParams = new URLSearchParams(window.location.search);
-    const division = searchParams.get('division');
-    return (division === 'AppDevelopment' || division === 'Cybersecurity') ? division : 'Both';
-  };
+  const meta = getRouteMeta("/contact");
+  const search = useSearch();
+  const [service, setService] = useState<OptionKey>(() => resolveInitial(search));
+  const [form, setForm] = useState<FormState>(EMPTY);
+  const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [fallbackMailto, setFallbackMailto] = useState<string | null>(null);
+  const mountedAt = useRef(Date.now());
 
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    company: '',
-    divisionOfInterest: getInitialDivision(),
-    message: '',
-  });
+  useEffect(() => setService(resolveInitial(search)), [search]);
 
-  // Sync state with URL query parameters on render if changed after initial render
-  const searchParams = new URLSearchParams(window.location.search);
-  const queryDivision = searchParams.get('division');
-  const targetDivision = (queryDivision === 'AppDevelopment' || queryDivision === 'Cybersecurity') ? queryDivision : 'Both';
-  
-  const [lastQuery, setLastQuery] = useState(queryDivision);
-  if (queryDivision !== lastQuery) {
-    setLastQuery(queryDivision);
-    setFormData(prev => ({ ...prev, divisionOfInterest: targetDivision }));
-  }
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const onChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setForm((f) => ({ ...f, [name]: value }));
+    if (errors[name as keyof FormState]) setErrors((er) => ({ ...er, [name]: undefined }));
   };
 
-  const handleSelectChange = (value: string) => {
-    setFormData(prev => ({ ...prev, divisionOfInterest: value as 'AppDevelopment' | 'Cybersecurity' | 'Both' }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
+    setFallbackMailto(null);
 
+    // Spam protection: honeypot + minimum fill time. Bots get a silent "success".
+    if (form.website || Date.now() - mountedAt.current < 3000) {
+      setSent(true);
+      return;
+    }
+
+    const found = validate(form);
+    setErrors(found);
+    if (Object.keys(found).length) {
+      const first = Object.keys(found)[0];
+      document.getElementById(`f-${first}`)?.focus();
+      return;
+    }
+
+    const option = OPTIONS.find((o) => o.key === service)!;
+    // Parameter names are unchanged from the previous site so existing EmailJS templates keep working.
+    const templateParams = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      company: form.company.trim() || "Not Provided",
+      divisionOfInterest: option.label,
+      requestType: option.request,
+      message: form.message.trim(),
+    };
+
+    const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID || "service_3istuoh";
+    const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || "template_5kqsly5";
+    const autoReplyTemplateId = import.meta.env.VITE_EMAILJS_AUTOREPLY_TEMPLATE_ID || "template_wjleqrr";
+    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || "Da2Pz9G_UEDJ27-Qz";
+
+    setSubmitting(true);
     try {
-      const divisionMap: Record<'AppDevelopment' | 'Cybersecurity' | 'Both', string> = {
-        'AppDevelopment': 'App Development',
-        'Cybersecurity': 'Cybersecurity',
-        'Both': 'Both Divisions'
-      };
-
-      const requestTypeMap: Record<'AppDevelopment' | 'Cybersecurity' | 'Both', string> = {
-        'Cybersecurity': 'Demo Request',
-        'AppDevelopment': 'Consultation Request',
-        'Both': 'General Inquiry'
-      };
-
-      const templateParams = {
-        name: formData.name,
-        email: formData.email,
-        company: formData.company || 'Not Provided',
-        divisionOfInterest: divisionMap[formData.divisionOfInterest],
-        requestType: requestTypeMap[formData.divisionOfInterest],
-        message: formData.message,
-      };
-
-      await Promise.all([
-        // Send notification to admin
-        emailjs.send(
-          import.meta.env.VITE_EMAILJS_SERVICE_ID,
-          import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-          templateParams
-        ),
-        // Send auto-reply to user
-        emailjs.send(
-          import.meta.env.VITE_EMAILJS_SERVICE_ID,
-          import.meta.env.VITE_EMAILJS_AUTOREPLY_TEMPLATE_ID,
-          templateParams
-        )
-      ]);
-
-      toast.success('Thank you for your inquiry! We will get back to you soon.');
-      setFormData({
-        name: '',
-        email: '',
-        company: '',
-        divisionOfInterest: 'Both' as 'AppDevelopment' | 'Cybersecurity' | 'Both',
-        message: '',
-      });
-    } catch (error) {
-      toast.error('Failed to send email. Please try again.');
-      console.error('EmailJS submission error:', error);
+      await emailjs.send(serviceId, templateId, templateParams, publicKey);
+      if (autoReplyTemplateId) {
+        emailjs.send(serviceId, autoReplyTemplateId, templateParams, publicKey).catch((err: unknown) => {
+          console.warn("Auto-reply email failed to send:", err);
+        });
+      }
+      setSent(true);
+      setForm(EMPTY);
+      toast.success("Thank you — your enquiry has been sent.");
+    } catch (err) {
+      console.error("EmailJS submission error:", err);
+      const subject = encodeURIComponent(`[${option.request}] ${templateParams.name} - ${templateParams.company}`);
+      const body = encodeURIComponent(
+        `Name: ${templateParams.name}\nEmail: ${templateParams.email}\nCompany: ${templateParams.company}\nInterest: ${option.label}\n\nMessage:\n${templateParams.message}`,
+      );
+      setFallbackMailto(`mailto:${SITE.email}?subject=${subject}&body=${body}`);
+      toast.error("We could not send your message automatically. Use the email option below.");
     } finally {
-      setIsSubmitting(false);
+      setSubmitting(false);
     }
   };
 
+  const field = "peer w-full border-0 border-b border-bone/20 bg-transparent px-0 pb-3 pt-7 text-lg text-bone placeholder-transparent transition-colors focus:border-coral focus:outline-none focus:ring-0";
+  const floatLabel = "t-mono pointer-events-none absolute left-0 top-1 text-ash transition-colors peer-focus:text-coral";
+
   return (
-    <div className="min-h-screen flex flex-col pt-20">
-      {/* Hero Section */}
-      <section className="py-20 md:py-32 bg-[#050505]">
-        <div className="container mx-auto px-4">
-          <div className="max-w-3xl mx-auto text-center space-y-8">
-            <motion.h1 
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.5, ease: "easeOut" }}
-                  className="text-5xl md:text-6xl font-bold text-foreground"
-                >
-              Get in Touch
-            </motion.h1>
-            <motion.p 
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.6, ease: "easeOut" }}
-                  className="text-xl text-muted-foreground leading-relaxed"
-                >
-              Have questions? Want to explore partnership opportunities? We'd love to hear from you. Fill out the form below and our team will get back to you shortly.
-            </motion.p>
+    <>
+      {/* Toasts are only used on this page, so sonner stays out of the entry bundle. */}
+      <Toaster theme="dark" position="bottom-right" />
+      <section className="grain relative bg-obsidian pt-[calc(var(--header-h)+3rem)] text-bone">
+        <div className="bg-drafting pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_60%)]" aria-hidden />
+        <div className="frame relative">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Breadcrumbs crumbs={meta.crumbs} />
+            <Annotation index="07">Contact</Annotation>
+          </div>
+
+          <div className="grid-editorial gap-y-16 pb-24 pt-14 md:pb-36 md:pt-24">
+            {/* Left: statement + details */}
+            <div className="col-span-4 md:col-span-5">
+              <div className="md:sticky md:top-32">
+                <h1 className="t-display">
+                  <RevealText text="Have something" immediate className="block" />
+                  <RevealText text="worth building?" immediate delay={0.15} className="t-serif block text-coral" />
+                </h1>
+                <p className="t-lede mt-8 max-w-md text-mist">
+                  Tell us about it. We reply to every genuine enquiry within 24–48 business hours.
+                </p>
+                <dl className="mt-12 border-t border-bone/10">
+                  <div className="border-b border-bone/10 py-5">
+                    <dt className="t-mono text-ash">Email</dt>
+                    <dd className="mt-1"><a href={`mailto:${SITE.email}`} className="link-sweep break-all text-lg">{SITE.email}</a></dd>
+                  </div>
+                  <div className="border-b border-bone/10 py-5">
+                    <dt className="t-mono text-ash">Phone</dt>
+                    <dd className="mt-1"><a href={SITE.phoneHref} className="link-sweep text-lg">{SITE.phoneDisplay}</a></dd>
+                  </div>
+                  <div className="border-b border-bone/10 py-5">
+                    <dt className="t-mono text-ash">Based in</dt>
+                    <dd className="mt-1 text-lg">{SITE.location} — working with clients remotely</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            {/* Right: form */}
+            <div className="col-span-4 md:col-span-6 md:col-start-7">
+              {sent ? (
+                <div className="flex min-h-[420px] flex-col justify-center border border-bone/10 p-8 md:p-12" role="status">
+                  <p className="t-mono text-coral">Received</p>
+                  <p className="t-h1 mt-6">Thank you.</p>
+                  <p className="mt-4 max-w-md text-lg text-mist">Your message is with us. Expect a reply within 24–48 business hours.</p>
+                  <button type="button" onClick={() => { setSent(false); mountedAt.current = Date.now(); }} className="link-sweep mt-10 self-start font-medium">
+                    Send another message
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={onSubmit} noValidate aria-describedby="form-note" className="space-y-10">
+                  <fieldset>
+                    <legend className="t-mono mb-5 text-ash">I'm interested in</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {OPTIONS.map((o) => (
+                        <label key={o.key} className="cursor-pointer">
+                          <input
+                            type="radio"
+                            name="service"
+                            value={o.key}
+                            checked={service === o.key}
+                            onChange={() => setService(o.key)}
+                            className="peer sr-only"
+                          />
+                          <span className="inline-block rounded-full border border-bone/20 px-4 py-2 text-sm transition-colors hover:border-bone/60 peer-checked:border-coral peer-checked:bg-coral peer-checked:text-obsidian peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-coral">
+                            {o.label}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <div className="grid grid-cols-1 gap-10 sm:grid-cols-2">
+                    {([
+                      { n: "name", l: "Your name", type: "text", ac: "name", req: true },
+                      { n: "email", l: "Email address", type: "email", ac: "email", req: true },
+                    ] as const).map((f) => (
+                      <div key={f.n} className="relative">
+                        <input
+                          id={`f-${f.n}`}
+                          name={f.n}
+                          type={f.type}
+                          autoComplete={f.ac}
+                          required={f.req}
+                          placeholder={f.l}
+                          value={form[f.n]}
+                          onChange={onChange}
+                          aria-invalid={!!errors[f.n]}
+                          aria-describedby={errors[f.n] ? `e-${f.n}` : undefined}
+                          className={field}
+                        />
+                        <label htmlFor={`f-${f.n}`} className={floatLabel}>{f.l} *</label>
+                        {errors[f.n] && <p id={`e-${f.n}`} className="mt-2 text-sm text-coral-soft">{errors[f.n]}</p>}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="relative">
+                    <input id="f-company" name="company" type="text" autoComplete="organization" placeholder="Company" value={form.company} onChange={onChange}
+                      aria-invalid={!!errors.company} aria-describedby={errors.company ? "e-company" : undefined} className={field} />
+                    <label htmlFor="f-company" className={floatLabel}>Company (optional)</label>
+                    {errors.company && <p id="e-company" className="mt-2 text-sm text-coral-soft">{errors.company}</p>}
+                  </div>
+
+                  <div className="relative">
+                    <textarea id="f-message" name="message" rows={6} required placeholder="Message" value={form.message} onChange={onChange}
+                      aria-invalid={!!errors.message} aria-describedby={errors.message ? "e-message" : "message-hint"} className={`${field} resize-none`} />
+                    <label htmlFor="f-message" className={floatLabel}>What are you building? *</label>
+                    {errors.message ? (
+                      <p id="e-message" className="mt-2 text-sm text-coral-soft">{errors.message}</p>
+                    ) : (
+                      <p id="message-hint" className="mt-2 text-sm text-ash">Goals, timeline, anything already in place. No sensitive data, please.</p>
+                    )}
+                  </div>
+
+                  {/* Honeypot: hidden from people and assistive tech */}
+                  <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+                    <label htmlFor="f-website">Website</label>
+                    <input id="f-website" name="website" type="text" tabIndex={-1} autoComplete="off" value={form.website} onChange={onChange} />
+                  </div>
+
+                  {fallbackMailto && (
+                    <div className="border border-coral/40 bg-coral/10 p-5 text-sm" role="alert">
+                      <p>Automatic delivery failed. You can send the same message from your email app:</p>
+                      <a href={fallbackMailto} className="mt-3 inline-flex items-center gap-2 font-semibold text-coral underline-offset-4 hover:underline">
+                        <Mail className="h-4 w-4" aria-hidden /> Email {SITE.email}
+                      </a>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+                    <p id="form-note" className="max-w-xs text-sm text-ash">
+                      By sending, you agree to our handling of your details as described in the <Link href="/privacy" className="underline underline-offset-2 hover:text-bone">Privacy Policy</Link>.
+                    </p>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="group inline-flex items-center gap-4 rounded-full bg-coral py-2 pl-7 pr-2 font-medium text-obsidian transition-colors hover:bg-bone disabled:opacity-60"
+                    >
+                      {submitting ? "Sending…" : "Send enquiry"}
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-obsidian text-bone">
+                        <ArrowUpRight className="h-4 w-4 transition-transform group-hover:rotate-45" aria-hidden />
+                      </span>
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
           </div>
         </div>
       </section>
-
-      {/* Contact Section */}
-      <motion.section 
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6 }}
-        className="section-padding bg-[#0a0a0a]"
-      >
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-            {/* Contact Information */}
-            <div className="lg:col-span-1 space-y-8">
-              <div>
-                <h3 className="text-2xl font-bold text-foreground mb-8">Contact Information</h3>
-              </div>
-
-              {[
-                {
-                  icon: Mail,
-                  title: 'Email',
-                  content: 'skavelontechnologies@gmail.com',
-                  href: 'mailto:skavelontechnologies@gmail.com',
-                },
-                {
-                  icon: Phone,
-                  title: 'Phone',
-                  content: '6385582453',
-                  href: 'tel:6385582453',
-                },
-
-              ].map((item, index) => (
-                <div key={index} className="glass-effect p-6 rounded-xl hover:-translate-y-2 hover:shadow-[0_0_30px_rgba(249,115,22,0.15)] transition-all duration-500">
-                  <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center flex-shrink-0">
-                      <item.icon className="w-5 h-5 text-accent" />
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-foreground mb-2">{item.title}</h4>
-                      {item.href ? (
-                        <a href={item.href} className="text-muted-foreground hover:text-accent transition-all duration-300">
-                          {item.content}
-                        </a>
-                      ) : (
-                        <motion.p 
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.7, ease: "easeOut" }}
-                  className="text-muted-foreground"
-                >{item.content}</motion.p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-
-              {/* Response Time */}
-              <div className="glass-effect p-6 rounded-xl hover:-translate-y-2 hover:shadow-[0_0_30px_rgba(249,115,22,0.15)] transition-all duration-500">
-                <h4 className="font-semibold text-foreground mb-2">Response Time</h4>
-                <p className="text-muted-foreground text-sm">
-                  We typically respond to inquiries within 24-48 business hours.
-                </p>
-              </div>
-            </div>
-
-            {/* Contact Form */}
-            <div className="lg:col-span-2">
-              <form onSubmit={handleSubmit} className="glass-effect p-8 rounded-xl space-y-6 hover:-translate-y-2 hover:shadow-[0_0_30px_rgba(249,115,22,0.15)] transition-all duration-500">
-                <h3 className="text-2xl font-bold text-foreground mb-8">Send us a Message</h3>
-
-                {/* Name */}
-                <div>
-                  <label htmlFor="name" className="block text-sm font-semibold text-foreground mb-2">
-                    Full Name *
-                  </label>
-                  <Input
-                    id="name"
-                    name="name"
-                    type="text"
-                    placeholder="Your name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    required
-                    className="bg-[#0a0a0a] border-border text-foreground placeholder:text-muted-foreground"
-                  />
-                </div>
-
-                {/* Email */}
-                <div>
-                  <label htmlFor="email" className="block text-sm font-semibold text-foreground mb-2">
-                    Email Address *
-                  </label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    placeholder="your@email.com"
-                    value={formData.email}
-                    onChange={handleChange}
-                    required
-                    className="bg-[#0a0a0a] border-border text-foreground placeholder:text-muted-foreground"
-                  />
-                </div>
-
-                {/* Company */}
-                <div>
-                  <label htmlFor="company" className="block text-sm font-semibold text-foreground mb-2">
-                    Company Name *
-                  </label>
-                  <Input
-                    id="company"
-                    name="company"
-                    type="text"
-                    placeholder="Your company"
-                    value={formData.company}
-                    onChange={handleChange}
-                    required
-                    className="bg-[#0a0a0a] border-border text-foreground placeholder:text-muted-foreground"
-                  />
-                </div>
-
-                {/* Division of Interest */}
-                <div>
-                  <label htmlFor="division" className="block text-sm font-semibold text-foreground mb-2">
-                    Division of Interest *
-                  </label>
-                  <Select value={formData.divisionOfInterest} onValueChange={handleSelectChange}>
-                    <SelectTrigger className="bg-[#0a0a0a] border-border text-foreground">
-                      <SelectValue placeholder="Select a division" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-[#111] border-border">
-                      <SelectItem value="AppDevelopment">App Development</SelectItem>
-                      <SelectItem value="Cybersecurity">Cybersecurity</SelectItem>
-                      <SelectItem value="Both">Both Divisions</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Message */}
-                <div>
-                  <label htmlFor="message" className="block text-sm font-semibold text-foreground mb-2">
-                    Message *
-                  </label>
-                  <Textarea
-                    id="message"
-                    name="message"
-                    placeholder="Tell us about your inquiry..."
-                    value={formData.message}
-                    onChange={handleChange}
-                    required
-                    rows={6}
-                    className="bg-[#0a0a0a] border-border text-foreground placeholder:text-muted-foreground resize-none"
-                  />
-                </div>
-
-                {/* Submit Button */}
-                <Button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent/90 text-white text-base font-semibold py-6 rounded-lg transition-all duration-300 shadow-[0_0_20px_rgba(216,90,48,0.3)] hover:shadow-[0_0_30px_rgba(216,90,48,0.5)]"
-                >
-                  {isSubmitting ? 'Sending...' : (
-                    <>
-                      {formData.divisionOfInterest === 'Cybersecurity' ? 'Request Demo' : 
-                       formData.divisionOfInterest === 'AppDevelopment' ? 'Request Consultation' : 
-                       'Send Message'}
-                      <Send className="w-4 h-4" />
-                    </>
-                  )}
-                </Button>
-
-                <p className="text-xs text-muted-foreground text-center">
-                  * All fields are required
-                </p>
-              </form>
-            </div>
-          </div>
-        </div>
-      </motion.section>
-
-      {/* FAQ Section */}
-      <motion.section 
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6 }}
-        className="section-padding bg-[#111]"
-      >
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-              Frequently Asked Questions
-            </h2>
-          </div>
-
-          <div className="max-w-3xl mx-auto space-y-6">
-            {[
-              {
-                q: 'What is the best way to reach your team?',
-                a: 'You can reach us through this contact form, email at skavelontechnologies@gmail.com, or call us. We typically respond within 24-48 business hours.',
-              },
-              {
-                q: 'Which division should I contact?',
-                a: 'For mobile and cross-platform app development, select App Development. For zero-trust architecture, cloud security, and IT protection, select Cybersecurity. You can select "Both" if you\'re interested in integrated solutions.',
-              },
-              {
-                q: 'Do you offer services in my region?',
-                a: 'We offer services worldwide. Let us know your location in your message so our team can provide the best possible support for your time zone and region.',
-              },
-              {
-                q: 'What is your typical response time?',
-                a: 'We aim to respond to all inquiries within 24-48 business hours. For urgent matters, please call us directly.',
-              },
-            ].map((item, index) => (
-              <div key={index} className="bg-[#0a0a0a] rounded-xl p-6 border border-border">
-                <h4 className="font-bold text-foreground mb-3">{item.q}</h4>
-                <p className="text-muted-foreground leading-relaxed">{item.a}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </motion.section>
-    </div>
+    </>
   );
 }

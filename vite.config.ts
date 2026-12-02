@@ -150,7 +150,15 @@ function vitePluginManusDebugCollector(): Plugin {
   };
 }
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector()];
+// Manus/jsx-loc tooling is for the hosted dev environment only. In production
+// it inlined a ~360 KB runtime script into every HTML page (and would violate
+// the site's Content-Security-Policy), so it is excluded from builds.
+const isProd = process.env.NODE_ENV === "production" || process.argv.includes("build");
+const plugins = [
+  react(),
+  tailwindcss(),
+  ...(isProd ? [] : [jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector()]),
+];
 
 export default defineConfig({
   plugins,
@@ -167,6 +175,7 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     sourcemap: false,
+    emptyOutDir: true,
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
       input: path.resolve(import.meta.dirname, "client/index.html"),

@@ -1,209 +1,124 @@
-import { Link } from 'wouter';
-import { Button } from '@/components/ui/button';
-import { ArrowRight, Target, Eye, Heart } from 'lucide-react';
-import { useSEO } from "@/hooks/useSEO";
-import { motion } from 'framer-motion';
+import { getRouteMeta } from "@/content/routes";
+import { SITE } from "@/content/site";
+import { Annotation, ClosingCTA, Marquee, PageHero, TextLink } from "@/components/kit";
+import { FadeIn, RevealText } from "@/components/motion/Reveal";
+
+const BELIEFS = [
+  { t: "Engineering is a craft", b: "Clear structure, careful naming, honest tests. The parts nobody sees decide whether software lasts." },
+  { t: "Security is design", b: "It cannot be sprinkled on at the end. It is a property of how a system is shaped." },
+  { t: "Simplicity is earned", b: "The simplest solution is usually the result of the most thinking. We do the thinking." },
+  { t: "Products need owners", b: "Software is never finished. It needs people who care about it next year, not just at launch." },
+];
 
 export default function About() {
-  useSEO({
-    title: "About Us",
-    description: "Learn more about Skavelon Technologies, our core values, and mission.",
-  });
-  const values = [
-    { icon: Heart, title: 'Integrity', description: 'Transparent operations and ethical partnerships across all dealings.' },
-    { icon: Target, title: 'Reliability', description: 'Consistent delivery and dependable execution of commitments.' },
-    { icon: Eye, title: 'Excellence', description: 'Pursuit of highest standards in service quality and expertise.' },
-  ];
-
-  const timeline = [
-    { year: '2026', milestone: 'Foundation & Market Entry', description: 'Establish East Asia hub and launch core services.' },
-  ];
-
+  const meta = getRouteMeta("/about");
   return (
-    <div className="min-h-screen flex flex-col pt-20">
-      {/* Hero Section */}
-      <section className="py-20 md:py-32 bg-[#050505]">
-        <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto text-center space-y-8">
-            <motion.h1 
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.5, ease: "easeOut" }}
-                  className="text-5xl md:text-6xl font-bold text-foreground"
-                >
-              About Skavelon Technologies
-            </motion.h1>
-            <motion.p 
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.6, ease: "easeOut" }}
-                  className="text-xl text-muted-foreground leading-relaxed"
-                >
-              A diversified global business group engineered to operate as a unified multi-vertical ecosystem that integrates international trade, logistics support, and digital transformation.
-            </motion.p>
+    <>
+      <PageHero
+        crumbs={meta.crumbs}
+        index="05"
+        label="About Skavelon"
+        title="A technology company"
+        accent="building its own future."
+        tone="light"
+        lede={SITE.statement}
+        aside={
+          <dl className="t-mono space-y-2 text-ink/60">
+            <div className="flex justify-between gap-4 border-b border-ink/15 pb-2"><dt>Founded</dt><dd className="text-ink">{SITE.founded}</dd></div>
+            <div className="flex justify-between gap-4 border-b border-ink/15 pb-2"><dt>Based in</dt><dd className="text-ink">{SITE.location}</dd></div>
+            <div className="flex justify-between gap-4"><dt>Focus</dt><dd className="text-right text-ink">Products & engineering</dd></div>
+          </dl>
+        }
+      />
+
+      <div className="border-y border-bone/10 bg-obsidian py-6 text-bone">
+        <Marquee
+          className="font-display text-[clamp(2rem,5vw,4.5rem)] font-semibold tracking-[-0.04em]"
+          items={["Engineering the Future", "Product thinking", "Secure by design", "Built to last"]}
+        />
+      </div>
+
+      {/* Why we exist — editorial spread */}
+      <section className="bg-obsidian text-bone" aria-labelledby="why-title">
+        <div className="frame grid-editorial gap-y-12 py-24 md:py-40">
+          <div className="col-span-4 md:col-span-3">
+            <Annotation index="01">Why we exist</Annotation>
+          </div>
+          <div className="col-span-4 md:col-span-8 md:col-start-5">
+            <h2 id="why-title" className="font-display text-[clamp(1.9rem,4vw,4rem)] font-medium leading-[1.05] tracking-[-0.035em]">
+              <RevealText text="Too much software is delivered, then abandoned. We think it deserves engineers who stay — and a company that intends to build products of its own." />
+            </h2>
           </div>
         </div>
       </section>
 
-      {/* Mission & Vision */}
-      <motion.section 
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6 }}
-        className="section-padding bg-[#0a0a0a]"
-      >
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-            {/* Vision */}
-            <div className="glass-effect p-8 rounded-xl hover:-translate-y-2 hover:shadow-[0_0_30px_rgba(249,115,22,0.15)] transition-all duration-500">
-              <h3 className="text-2xl font-bold text-foreground mb-4">Our Vision</h3>
-              <motion.p 
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.7, ease: "easeOut" }}
-                  className="text-muted-foreground leading-relaxed"
-                >
-                To connect industries, enable innovation, and power global growth through efficient and transparent business operations that bridge continents, cultures, and commerce.
-              </motion.p>
-            </div>
-
-            {/* Mission */}
-            <div className="glass-effect p-8 rounded-xl hover:-translate-y-2 hover:shadow-[0_0_30px_rgba(249,115,22,0.15)] transition-all duration-500">
-              <h3 className="text-2xl font-bold text-foreground mb-4">Our Mission</h3>
-              <p className="text-muted-foreground leading-relaxed">
-                Building a scalable and sustainable global business ecosystem that integrates trade facilitation, logistics excellence, and digital transformation. We empower manufacturers, suppliers, and enterprises to access international markets with confidence.
-              </p>
-            </div>
-          </div>
+      {/* Vision / Mission */}
+      <section className="bg-graphite text-bone" aria-label="Vision and mission">
+        <div className="frame grid grid-cols-1 md:grid-cols-2">
+          <FadeIn className="border-b border-bone/10 py-20 md:border-b-0 md:border-r md:py-32 md:pr-16">
+            <p className="t-mono text-coral">Vision</p>
+            <p className="t-serif mt-8 text-[clamp(1.8rem,3.2vw,3rem)] leading-[1.08]">
+              To become a recognised technology product company, trusted by the businesses that run on what we build.
+            </p>
+          </FadeIn>
+          <FadeIn delay={0.1} className="py-20 md:py-32 md:pl-16">
+            <p className="t-mono text-coral">Mission</p>
+            <p className="t-serif mt-8 text-[clamp(1.8rem,3.2vw,3rem)] leading-[1.08]">
+              To engineer digital products, software and secure systems with the rigour of a product company — for our clients and for ourselves.
+            </p>
+          </FadeIn>
         </div>
-      </motion.section>
+      </section>
 
-      {/* Core Values */}
-      <motion.section 
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6 }}
-        className="section-padding bg-[#111]"
-      >
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-              Our Core Values
-            </h2>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Guiding principles that define how we operate and serve our clients.
+      {/* Engineering philosophy */}
+      <section className="bg-bone text-ink" aria-labelledby="beliefs-title">
+        <div className="frame py-24 md:py-36">
+          <Annotation index="02">Engineering philosophy</Annotation>
+          <h2 id="beliefs-title" className="t-h1 mt-6 max-w-[14ch]"><RevealText text="What we believe about building software." /></h2>
+          <ol className="mt-16">
+            {BELIEFS.map((b, i) => (
+              <FadeIn as="li" key={b.t} className="grid grid-cols-1 gap-4 border-t border-ink/15 py-10 md:grid-cols-12 md:gap-8">
+                <span aria-hidden className="font-display text-6xl font-semibold leading-none tracking-[-0.06em] text-coral md:col-span-2">{String(i + 1).padStart(2, "0")}</span>
+                <h3 className="t-h2 md:col-span-4">{b.t}</h3>
+                <p className="text-lg text-ink/75 md:col-span-5 md:col-start-8">{b.b}</p>
+              </FadeIn>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Verifiable facts */}
+      <section className="bg-obsidian text-bone" aria-labelledby="facts-title">
+        <div className="frame grid-editorial gap-y-10 py-24 md:py-32">
+          <div className="col-span-4 md:col-span-5">
+            <Annotation index="03">On the record</Annotation>
+            <h2 id="facts-title" className="t-h2 mt-6">Small, new and honest about it.</h2>
+            <p className="mt-6 max-w-md text-mist">
+              We are an early-stage company. We would rather tell you exactly where we are than decorate this page with logos and numbers we have not earned yet.
             </p>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <dl className="col-span-4 border-t border-bone/10 md:col-span-6 md:col-start-7">
             {[
-              { title: 'Integrity', description: 'Transparent operations, ethical practices, and honest partnerships.' },
-              { title: 'Reliability', description: 'Consistent delivery, dependable service, and trustworthy execution.' },
-              { title: 'Efficiency', description: 'Streamlined processes and elimination of unnecessary friction.' },
-              { title: 'Excellence', description: 'Pursuit of highest standards in service quality and expertise.' },
-              { title: 'Innovation', description: 'Continuous improvement through technology and creative solutions.' },
-              { title: 'Sustainability', description: 'Long-term value creation with social and environmental responsibility.' },
-            ].map((value, index) => (
-              <div key={index} className="bg-[#0a0a0a] rounded-xl p-8 border border-border hover:border-accent transition-all duration-300">
-                <h3 className="text-xl font-bold text-foreground mb-3">{value.title}</h3>
-                <p className="text-muted-foreground leading-relaxed">{value.description}</p>
+              ["Legal name", SITE.legalName],
+              ["Registration", SITE.registration],
+              ["Location", SITE.location],
+              ["Products", "LeakGuard, Coreflow — in development"],
+              ["Contact", SITE.email],
+            ].map(([k, v]) => (
+              <div key={k} className="grid grid-cols-1 gap-1 border-b border-bone/10 py-4 sm:grid-cols-[10rem_1fr]">
+                <dt className="t-mono text-ash">{k}</dt>
+                <dd className="break-words">{v}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
-      </motion.section>
-
-
-      {/* Strategic Timeline */}
-      <motion.section 
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6 }}
-        className="section-padding bg-[#111]"
-      >
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-              Our Growth Journey
-            </h2>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Strategic milestones as we expand globally.
-            </p>
-          </div>
-
-          <div className="max-w-4xl mx-auto">
-            {timeline.map((item, index) => (
-              <div key={index} className="flex gap-8 mb-12 last:mb-0">
-                <div className="flex flex-col items-center">
-                  <div className="w-12 h-12 rounded-full bg-accent/20 flex items-center justify-center border-2 border-accent mb-4">
-                    <div className="w-4 h-4 rounded-full bg-accent"></div>
-                  </div>
-                  {index < timeline.length - 1 && (
-                    <div className="w-1 h-24 bg-gradient-to-b from-accent to-transparent"></div>
-                  )}
-                </div>
-                <div className="flex-1 pt-2">
-                  <p className="text-accent font-bold text-sm mb-1">{item.year}</p>
-                  <h4 className="text-xl font-bold text-foreground mb-2">{item.milestone}</h4>
-                  <p className="text-muted-foreground">{item.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+        <div className="frame flex flex-wrap gap-8 pb-24">
+          <TextLink href="/approach">How we work</TextLink>
+          <TextLink href="/careers">Careers</TextLink>
         </div>
-      </motion.section>
+      </section>
 
-
-      {/* Certifications */}
-      <motion.section 
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6 }}
-        className="section-padding bg-[#111]"
-      >
-        <div className="container mx-auto px-4 text-center">
-          <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
-            Our Certifications
-          </h2>
-          <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-            We operate with the highest standards and global compliance.
-          </p>
-          <div className="flex justify-center">
-            <a href="/certificate.pdf" target="_blank" rel="noopener noreferrer">
-              <Button className="flex items-center gap-2">
-                <Eye className="w-4 h-4" /> View Company Certificate
-              </Button>
-            </a>
-          </div>
-        </div>
-      </motion.section>
-
-      {/* CTA Section */}
-      <motion.section 
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6 }}
-        className="section-padding bg-gradient-to-r from-accent/20 via-background to-accent/10"
-      >
-        <div className="container mx-auto px-4 text-center">
-          <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
-            Join Our Global Network
-          </h2>
-          <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Partner with Skavelon Technologies to access international markets and drive sustainable growth.
-          </p>
-          <Link href="/contact"><a>
-              <Button className="cta-button flex items-center gap-2 mx-auto">
-                Get in Touch <ArrowRight className="w-4 h-4" />
-              </Button>
-            </a></Link>
-        </div>
-      </motion.section>
-    </div>
+      <ClosingCTA />
+    </>
   );
 }

@@ -1,47 +1,56 @@
-import { useState, lazy, Suspense } from "react";
-import { Toaster } from "@/components/ui/sonner";
-import SplashScreen from "./components/SplashScreen";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { lazy, Suspense } from "react";
+import { Redirect, Route, Switch, useLocation } from "wouter";
+import { AnimatePresence, MotionConfig } from "framer-motion";
 import ErrorBoundary from "./components/ErrorBoundary";
-import { ThemeProvider } from "./contexts/ThemeContext";
-import Navigation from "./components/Navigation";
-import Footer from "./components/Footer";
+import PageTransition from "./components/PageTransition";
+import SiteHeader from "./components/layout/SiteHeader";
+import SiteFooter from "./components/layout/SiteFooter";
+import Cursor from "./components/motion/Cursor";
+import { useRouteSEO } from "./hooks/useSEO";
 import Home from "./pages/Home";
 
-// Lazy load non-critical pages for code splitting (reduces main bundle to < 150 KB)
-const About = lazy(() => import("./pages/About"));
-const Cybersecurity = lazy(() => import("./pages/Cybersecurity"));
-const AppDevelopment = lazy(() => import("./pages/AppDevelopment"));
-const Contact = lazy(() => import("./pages/Contact"));
+// Route-level code splitting: only the homepage ships in the entry bundle.
 const Services = lazy(() => import("./pages/Services"));
-const Terms = lazy(() => import("./pages/Terms"));
+const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
+const Products = lazy(() => import("./pages/Products"));
+const ProductDetail = lazy(() => import("./pages/ProductDetail"));
+const Work = lazy(() => import("./pages/Work"));
+const CaseStudy = lazy(() => import("./pages/CaseStudy"));
+const Approach = lazy(() => import("./pages/Approach"));
+const About = lazy(() => import("./pages/About"));
+const Careers = lazy(() => import("./pages/Careers"));
+const Contact = lazy(() => import("./pages/Contact"));
 const Privacy = lazy(() => import("./pages/Privacy"));
-
-import { useLocation } from "wouter";
-import { AnimatePresence } from "framer-motion";
-import PageTransition from "./components/PageTransition";
+const Terms = lazy(() => import("./pages/Terms"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 function Router() {
   const [location] = useLocation();
+  useRouteSEO(location);
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" initial={false}>
       <PageTransition key={location}>
-        <Suspense fallback={<div className="min-h-screen bg-[#0a0a0a]" />}>
-          <Switch>
-            <Route path={"/"} component={Home} />
-            <Route path={"/about"} component={About} />
-            <Route path={"/contact"} component={Contact} />
-            <Route path={"/cybersecurity"} component={Cybersecurity} />
-            <Route path={"/app-development"} component={AppDevelopment} />
-            <Route path={"/services"} component={Services} />
-                        <Route path={"/terms"} component={Terms} />
-            <Route path={"/privacy"} component={Privacy} />
+        <Suspense fallback={<div className="min-h-screen bg-obsidian" />}>
+          <Switch location={location}>
+            <Route path="/" component={Home} />
+            <Route path="/services" component={Services} />
+            <Route path="/services/:slug" component={ServiceDetail} />
+            <Route path="/products" component={Products} />
+            <Route path="/products/:slug" component={ProductDetail} />
+            <Route path="/work" component={Work} />
+            <Route path="/work/:slug" component={CaseStudy} />
+            <Route path="/approach" component={Approach} />
+            <Route path="/about" component={About} />
+            <Route path="/careers" component={Careers} />
+            <Route path="/contact" component={Contact} />
+            <Route path="/privacy" component={Privacy} />
+            <Route path="/terms" component={Terms} />
 
-            <Route path={"/404"} component={NotFound} />
-            {/* Final fallback route */}
+            {/* Legacy URLs from the previous site */}
+            <Route path="/cybersecurity"><Redirect to="/services/cybersecurity" replace /></Route>
+            <Route path="/app-development"><Redirect to="/services/mobile-development" replace /></Route>
+
             <Route component={NotFound} />
           </Switch>
         </Suspense>
@@ -50,42 +59,17 @@ function Router() {
   );
 }
 
-function App() {
-  const [showSplash, setShowSplash] = useState(() => {
-    if (typeof window === "undefined") return false;
-    
-    // Skip splash screen for performance audit tools (like Lighthouse / PageSpeed)
-    const isPerformanceBot = /Lighthouse|Chrome-Lighthouse|PageSpeed|SpeedInsights|HeadlessChrome/i.test(navigator.userAgent);
-    if (isPerformanceBot) return false;
-
-    // Show splash screen only once per session
-    const hasShown = sessionStorage.getItem("Skavelon_splash_shown");
-    return !hasShown;
-  });
-
-  const handleSplashComplete = () => {
-    setShowSplash(false);
-    sessionStorage.setItem("Skavelon_splash_shown", "true");
-  };
-
+export default function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="light">
-        <TooltipProvider>
-          {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
-          
-          <div className="flex flex-col min-h-screen">
-            <Toaster />
-            <Navigation />
-            <main className="flex-grow w-full">
-              <Router />
-            </main>
-            <Footer />
-          </div>
-        </TooltipProvider>
-      </ThemeProvider>
+      <MotionConfig reducedMotion="user">
+        <Cursor />
+        <SiteHeader />
+        <main id="main" tabIndex={-1} className="min-h-screen outline-none">
+          <Router />
+        </main>
+        <SiteFooter />
+      </MotionConfig>
     </ErrorBoundary>
   );
 }
-
-export default App;

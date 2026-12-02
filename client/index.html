@@ -1,102 +1,52 @@
 <!doctype html>
-<html lang="en">
-
+<html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-    <!-- Core Web Vitals Preloads -->
-    <link rel="preload" as="image" imagesrcset="/images/glowing_globe-small.webp 450w, /images/glowing_globe.webp 900w" imagesizes="(max-width: 640px) 450px, 900px" fetchpriority="high" />
-    <link rel="preload" as="image" href="/logo-new.png" fetchpriority="high" />
-    <!-- Primary Meta Tags -->
-    <title>Skavelon</title>
-    <link rel="icon" type="image/png" href="/skavelon-icon.png" />
-    <meta name="title" content="Skavelon" />
-    <meta name="description" content="Skavelon Technologies empowers global commerce through integrated trade facilitation (LePort) and advanced cybersecurity &amp; IT solutions (Cybersecurity)." />
-    <meta name="keywords" content="Skavelon Technologies, Global Trade, Export Facilitation, Cybersecurity, IT Solutions, Zero-Trust Security, Data Loss Prevention" />
-    <meta name="author" content="Skavelon Technologies" />
-
-    <!-- Open Graph / Facebook -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!--SEO:START-->
+    <title>Skavelon — Engineering the Future</title>
+    <meta name="description" content="Skavelon engineers digital products, custom software, web and mobile applications and secure technology — and builds products of its own." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://skavelon.com" />
+    <meta property="og:title" content="Skavelon — Engineering the Future" />
+    <meta property="og:description" content="Skavelon engineers digital products, custom software, web and mobile applications and secure technology — and builds products of its own." />
+    <meta property="og:url" content="https://skavelon.com" />
+    <meta name="twitter:title" content="Skavelon — Engineering the Future" />
+    <meta name="twitter:description" content="Skavelon engineers digital products, custom software, web and mobile applications and secure technology — and builds products of its own." />
+    <!--SEO:END-->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://leak-qoara.vercel.app/" />
-    <meta property="og:title" content="Skavelon Technologies" />
-    <meta property="og:description" content="Skavelon Technologies empowers global commerce through integrated trade facilitation and advanced cybersecurity solutions." />
-    <meta property="og:image" content="https://leak-qoara.vercel.app/logo-new.png" />
+    <meta property="og:site_name" content="Skavelon" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:image" content="https://skavelon.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Skavelon — We engineer what comes next." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@Skavelon" />
+    <meta name="twitter:image" content="https://skavelon.com/og-image.png" />
 
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://leak-qoara.vercel.app/" />
-    <meta property="twitter:title" content="Skavelon Technologies" />
-    <meta property="twitter:description" content="Skavelon Technologies empowers global commerce through integrated trade facilitation and advanced cybersecurity solutions." />
-    <meta property="twitter:image" content="https://leak-qoara.vercel.app/logo-new.png" />
-    
-    <link rel="canonical" href="https://leak-qoara.vercel.app/" />
-    <link rel="icon" type="image/png" href="/logo-small.png" />
-    <link rel="apple-touch-icon" href="/logo-small.png" />
-    <meta name="theme-color" content="#0a0a0f" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/skavelon-icon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0b0b0c" />
+    <meta name="color-scheme" content="dark" />
 
-    <!-- Inline critical CSS to prevent flash -->
+    <link rel="preload" href="/fonts/bricolage-grotesque-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin />
+
     <style>
-      body {
-        margin: 0;
-        background-color: #050505;
-        color: #ffffff;
-        font-family: 'Poppins', sans-serif;
-      }
-      #root {
-        background-color: #050505;
-        min-height: 100vh;
-      }
+      html, body { margin: 0; background: #0b0b0c; color: #f1ece4; }
+      body { font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif; }
+      #root > .skv-prerender { min-height: 100vh; padding: 9rem clamp(1.25rem, 4vw, 3.5rem) 4rem; box-sizing: border-box; }
+      .skv-prerender h1 { font-size: clamp(2.6rem, 8vw, 7rem); line-height: 0.95; letter-spacing: -0.045em; margin: 0 0 1.5rem; max-width: 14ch; font-weight: 600; }
+      .skv-prerender p { max-width: 40rem; font-size: 1.2rem; line-height: 1.5; color: #b9b4ad; }
+      .skv-prerender nav { margin-top: 3rem; display: flex; flex-wrap: wrap; gap: 1.5rem; }
+      .skv-prerender a { color: #f1ece4; }
     </style>
-
-    <!-- DNS prefetch for external domains (zero-RTT early connection) -->
-    <link rel="dns-prefetch" href="https://vitals.vercel-insights.com" />
-    <link rel="dns-prefetch" href="https://va.vercel-scripts.com" />
-    <link rel="dns-prefetch" href="https://api.emailjs.com" />
-
-    <!-- Preload critical fonts locally to prevent CLS and speed up FCP -->
-    <link rel="preload" href="/fonts/poppins-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/playfairdisplay-700.woff2" as="font" type="font/woff2" crossorigin />
-
-    <link rel="preload" href="/images/glowing_globe.webp" imagesrcset="/images/glowing_globe-small.webp 450w, /images/glowing_globe.webp 900w" imagesizes="(max-width: 640px) 450px, 900px" as="image" fetchpriority="high" />
   </head>
 
   <body>
-    <div id="root">
-      <h1>Skavelon Technologies</h1>
-    </div>
-    <script>
-      // Fix Lighthouse Best Practices warning for deprecated 'unload' event (used by some React libraries)
-      const originalAddEventListener = window.addEventListener;
-      window.addEventListener = function (type, listener, options) {
-        if (type === 'unload') {
-          type = 'pagehide'; // Swap to the modern standard equivalent
-        }
-        return originalAddEventListener.call(window, type, listener, options);
-      };
-    </script>
-    <script>
-      window.onerror = function(msg, url, line, col, error) {
-        document.body.innerHTML = '<div style="color:red;padding:20px;font-family:sans-serif;">' +
-          '<h3>Critical Initialization Error</h3>' +
-          '<p><strong>Message:</strong> ' + msg + '</p>' +
-          '<p><strong>File:</strong> ' + url + ':' + line + ':' + col + '</p>' +
-          '<pre>' + (error ? error.stack : '') + '</pre>' +
-        '</div>';
-      };
-      window.addEventListener("unhandledrejection", function(event) {
-        document.body.innerHTML = '<div style="color:red;padding:20px;font-family:sans-serif;">' +
-          '<h3>Unhandled Promise Rejection</h3>' +
-          '<p><strong>Reason:</strong> ' + (event.reason ? event.reason.toString() : 'Unknown') + '</p>' +
-          '<pre>' + (event.reason && event.reason.stack ? event.reason.stack : '') + '</pre>' +
-        '</div>';
-      });
-    </script>
+    <div id="root"><!--PRERENDER--></div>
     <script type="module" src="/src/main.tsx"></script>
-
   </body>
-
 </html>

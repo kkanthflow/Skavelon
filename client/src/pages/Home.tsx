@@ -1,118 +1,82 @@
-import { useEffect } from 'react';
-import { Link } from 'wouter';
-import { Globe } from 'lucide-react';
-import { useSEO } from "@/hooks/useSEO";
-import { motion } from 'framer-motion';
-import Divisions from '@/components/home/Divisions';
-import ValueProp from '@/components/home/ValueProp';
-import CTASection from '@/components/home/CTASection';
+import HomeHero from "@/components/home/HomeHero";
+import Philosophy from "@/components/home/Philosophy";
+import Capabilities from "@/components/home/Capabilities";
+import ProductEcosystem from "@/components/home/ProductEcosystem";
+import SelectedWork from "@/components/home/SelectedWork";
+import ApproachTrack from "@/components/ApproachTrack";
+import { Annotation, ClosingCTA, TextLink } from "@/components/kit";
+import { FadeIn, RevealText } from "@/components/motion/Reveal";
+import { SITE } from "@/content/site";
+
+function ApproachSection() {
+  return (
+    <section className="relative bg-graphite text-bone" aria-labelledby="approach-title">
+      <div className="frame pt-28 md:pt-40">
+        <div className="grid-editorial items-end gap-y-8 pb-12 lg:pb-0">
+          <div className="col-span-4 md:col-span-8">
+            <Annotation index="05">Engineering approach</Annotation>
+            <h2 id="approach-title" className="t-display mt-6">
+              <RevealText text="Six steps." className="block" />
+              <RevealText text="No surprises." className="t-serif block text-coral" delay={0.15} />
+            </h2>
+          </div>
+          <div className="col-span-4 space-y-6 md:col-span-4">
+            <p className="text-lg text-mist">A process designed so you always know what is happening, why, and what comes next.</p>
+            <TextLink href="/approach">The full approach</TextLink>
+          </div>
+        </div>
+      </div>
+      <div className="frame lg:px-0 lg:max-w-none">
+        <ApproachTrack />
+      </div>
+      <div className="h-20 lg:h-0" />
+    </section>
+  );
+}
+
+function Story() {
+  const blocks = [
+    { k: "Who we are", v: "A technology company founded in 2026 in Puducherry, India — engineers who design, build and secure software." },
+    { k: "Why we exist", v: "Because too much software is delivered and abandoned. We think it should be engineered to last, and owned with care." },
+    { k: "Vision", v: "To become a recognised technology product company whose products are trusted by the businesses that run on them." },
+    { k: "Mission", v: "Engineer digital products, software and secure systems with the rigour of a product company — for our clients and for ourselves." },
+  ];
+  return (
+    <section className="grain relative bg-obsidian text-bone" aria-labelledby="story-title">
+      <div className="frame py-28 md:py-44">
+        <Annotation index="06">Company story</Annotation>
+        <h2 id="story-title" className="mt-10 max-w-[18ch] font-display text-[clamp(2.2rem,5.5vw,5.75rem)] font-medium leading-[1] tracking-[-0.04em]">
+          <RevealText text="A services company today." className="block" />
+          <RevealText text="A product company by design." className="t-serif block text-coral" delay={0.2} />
+        </h2>
+        <div className="grid-editorial mt-20 gap-y-12 md:mt-28">
+          {blocks.map((b, i) => (
+            <FadeIn key={b.k} delay={i * 0.08} className={`col-span-4 md:col-span-3 ${i % 2 ? "md:mt-16" : ""}`}>
+              <p className="t-mono text-coral">{b.k}</p>
+              <p className="mt-4 text-lg leading-snug text-bone/85">{b.v}</p>
+            </FadeIn>
+          ))}
+        </div>
+        <div className="mt-20 flex flex-col justify-between gap-6 border-t border-bone/10 pt-8 md:flex-row md:items-center">
+          <p className="t-mono text-ash">{SITE.registration}</p>
+          <TextLink href="/about">More about Skavelon</TextLink>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function Home() {
-  useSEO({
-    title: "Skavelon",
-    description: "Skavelon Technologies empowers global commerce through integrated trade facilitation and advanced cybersecurity & IT solutions (Cybersecurity).",
-  });
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    // Structured JSON-LD Schema for rich snippet results and crawlability
-    const orgSchema = {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "name": "Skavelon Technologies",
-      "url": "https://leak-qoara.vercel.app/",
-      "logo": "https://leak-qoara.vercel.app/logo-new.png",
-      "description": "Skavelon Technologies empowers global commerce through integrated trade facilitation and advanced cybersecurity & IT solutions (Cybersecurity).",
-      "sameAs": [
-        "https://www.linkedin.com/in/leak-qoara-60bb0b414/",
-        "https://x.com/Skavelon"
-      ],
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "telephone": "+91-6385582453",
-        "contactType": "customer service",
-        "email": "skavelontechnologies@gmail.com"
-      }
-    };
-
-    const scriptId = "ld-json-schema";
-    let script = document.getElementById(scriptId);
-    if (!script) {
-      script = document.createElement("script");
-      script.id = scriptId;
-      script.setAttribute("type", "application/ld+json");
-      document.head.appendChild(script);
-    }
-    script.textContent = JSON.stringify(orgSchema);
-
-    return () => {
-      const existingScript = document.getElementById(scriptId);
-      if (existingScript) {
-        existingScript.remove();
-      }
-    };
-  }, []);
   return (
-    <div className="min-h-screen flex flex-col bg-[#0a0a0a]">
-      {/* Hero Section */}
-      <section className="relative pt-32 pb-0 md:pt-40 flex flex-col items-center justify-center overflow-hidden min-h-[90vh]">
-        
-        {/* Content */}
-        <div className="container mx-auto px-4 relative z-10 flex flex-col items-center text-center">
-          <div 
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-sm font-medium text-white mb-8 backdrop-blur-sm"
-          >
-            <Globe className="w-4 h-4 text-orange-500" />
-            <span>Global Network</span>
-          </div>
-
-          <h1 
-            className="text-5xl md:text-7xl font-bold text-white max-w-4xl tracking-tight leading-[1.1] mb-6"
-          >
-            A Global Ecosystem <br className="hidden md:block" />
-            for Secure Digital Growth
-          </h1>
-
-          <p 
-            className="text-lg md:text-xl text-white/60 max-w-2xl mb-12"
-          >
-            Connecting businesses worldwide through cybersecurity excellence, technology innovation, and intelligent logistics solutions.
-          </p>
-        </div>
-
-        {/* Glowing Globe Container (Our "Own Video" Animation) */}
-        <div className="relative w-full max-w-5xl mt-12 mb-12 animate-fade-in-up">
-          {/* Pulsing Orange Glow Behind Globe - Restored on mobile using a high-performance radial gradient instead of a slow blur filter */}
-          <div 
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[80%] h-[80%] mix-blend-screen pointer-events-none animate-pulse-glow" 
-            style={{ background: 'radial-gradient(circle, rgba(249,115,22,0.5) 0%, rgba(249,115,22,0) 65%)' }}
-          />
-          
-          <div className="animate-float-globe">
-            <img
-              src="/images/glowing_globe.webp"
-              srcSet="/images/glowing_globe-small.webp 450w, /images/glowing_globe.webp 900w"
-              sizes="(max-width: 640px) 450px, 900px"
-              className="relative w-full h-auto object-contain z-10 mix-blend-screen"
-              fetchPriority="high"
-              decoding="sync"
-              width="900"
-              height="900"
-              alt="Skavelon Global Trade and Cybersecurity Network"
-              style={{
-                WebkitMaskImage: 'radial-gradient(circle at center, black 40%, transparent 70%)',
-                maskImage: 'radial-gradient(circle at center, black 40%, transparent 70%)'
-              }}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Static Sections */}
-      <Divisions />
-      <ValueProp />
-      <CTASection />
-    </div>
+    <>
+      <HomeHero />
+      <Philosophy />
+      <Capabilities />
+      <ProductEcosystem />
+      <SelectedWork />
+      <ApproachSection />
+      <Story />
+      <ClosingCTA />
+    </>
   );
 }

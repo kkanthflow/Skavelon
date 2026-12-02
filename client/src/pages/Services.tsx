@@ -1,278 +1,103 @@
-import { Link } from 'wouter';
-import { Button } from '@/components/ui/button';
-import { ArrowRight, FileText, Users, Truck, Shield, Lock, Eye, Smartphone, Apple, Palette, Wrench } from 'lucide-react';
-import { useSEO } from "@/hooks/useSEO";
-import { motion } from 'framer-motion';
+import { useState } from "react";
+import { Link } from "wouter";
+import { SERVICES } from "@/content/services";
+import { getRouteMeta } from "@/content/routes";
+import { Annotation, ClosingCTA, PageHero, TextLink } from "@/components/kit";
+import { ServiceDiagram } from "@/components/visuals";
+import { FadeIn, RevealText } from "@/components/motion/Reveal";
+
+const PLATES = ["bg-graphite", "bg-bone-2 text-ink", "bg-coral text-obsidian", "bg-ink", "border border-bone/15"];
+
+function Spread({ i }: { i: number }) {
+  const s = SERVICES[i];
+  const [hover, setHover] = useState(false);
+  const flip = i % 2 === 1;
+  return (
+    <article
+      className="grid-editorial items-center gap-y-10 border-t border-bone/10 py-20 md:py-28"
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      aria-labelledby={`svc-${s.slug}`}
+    >
+      <div className={`col-span-4 md:col-span-6 ${flip ? "md:order-2 md:col-start-7" : ""}`}>
+        <span aria-hidden className="block font-display text-[clamp(5rem,12vw,11rem)] font-semibold leading-[0.8] tracking-[-0.07em] text-bone/[0.07]">
+          {s.index}
+        </span>
+        <h2 id={`svc-${s.slug}`} className="t-h1 -mt-6 md:-mt-12">
+          <Link href={s.path} className="hover:text-coral transition-colors">{s.name}</Link>
+        </h2>
+        <p className="t-mono mt-5 text-coral">{s.kicker}</p>
+        <p className="mt-6 max-w-lg text-lg text-mist">{s.summary}</p>
+        <ul className="mt-8 grid grid-cols-1 border-t border-bone/10 sm:grid-cols-2">
+          {s.offerings.map((o) => (
+            <li key={o.title} className="border-b border-bone/10 py-3 pr-4 text-bone/85">{o.title}</li>
+          ))}
+        </ul>
+        <TextLink href={s.path} className="mt-8">Explore {s.shortName.toLowerCase()}</TextLink>
+      </div>
+      <FadeIn className={`col-span-4 md:col-span-5 ${flip ? "md:order-1 md:col-start-1" : "md:col-start-8"}`}>
+        <Link href={s.path} data-cursor="Open" aria-hidden tabIndex={-1} className={`relative block aspect-[4/3] rounded-sm p-8 ${PLATES[i]}`}>
+          <span className="t-mono absolute left-4 top-4 opacity-50">FIG. {s.index} — {s.shortName}</span>
+          <ServiceDiagram kind={s.visual} active={hover} />
+        </Link>
+      </FadeIn>
+    </article>
+  );
+}
 
 export default function Services() {
-  useSEO({
-    title: "Our Services",
-    description: "Discover the comprehensive IT and advanced cybersecurity solutions (Cybersecurity) offered by Skavelon Technologies.",
-  });
-
-  const cybersecurityServices = [
-    {
-      icon: Shield,
-      title: 'LeakGuard DLP',
-      description: 'Enterprise-grade protection of sensitive data across systems and networks.',
-      features: ['Real-time Monitoring', 'Transfer Prevention', 'Encryption Protocols', 'Access Control Policies'],
-    },
-    {
-      icon: Eye,
-      title: 'Endpoint Protection',
-      description: 'Real-time visibility and control over data movement and device interactions.',
-      features: ['Device Activity Tracking', 'Removable Media Control', 'Threat Monitoring', 'Ransomware Defense'],
-    },
-    {
-      icon: Lock,
-      title: 'Zero-Trust Architecture',
-      description: 'Continuous verification and strict access controls for all digital assets.',
-      features: ['Continuous Authentication', 'Intrusion Detection', 'Secure Communications', 'Traffic Anomaly Analysis'],
-    },
-  ];
-
-  const appServices = [
-    {
-      icon: Smartphone,
-      title: 'Android App Development',
-      description: 'Build high-performance Android applications with modern technologies and optimized performance.',
-    },
-    {
-      icon: Apple,
-      title: 'iOS App Development',
-      description: 'Create secure and intuitive iPhone and iPad applications with premium user experiences.',
-    },
-    {
-      icon: Palette,
-      title: 'UI/UX Design',
-      description: 'Design visually appealing, user-centric interfaces that improve usability and customer satisfaction.',
-    },
-    {
-      icon: Wrench,
-      title: 'App Maintenance & Support',
-      description: 'Provide continuous updates, bug fixes, performance optimization, security enhancements, and long-term support.',
-    },
-  ];
-
-  const industries = [
-    { name: 'Finance & Banking', icon: '🏦' },
-    { name: 'Healthcare & Medical', icon: '🏥' },
-    { name: 'Retail & E-commerce', icon: '🛍️' },
-    { name: 'Education & EdTech', icon: '🎓' },
-    { name: 'Enterprise Software', icon: '🏢' },
-    { name: 'Technology & Startups', icon: '💻' },
-  ];
-
+  const meta = getRouteMeta("/services");
   return (
-    <div className="min-h-screen flex flex-col pt-20">
-      {/* Hero Section */}
-      <section className="py-20 md:py-32 bg-[#050505]">
-        <div className="container mx-auto px-4">
-          <div className="max-w-3xl mx-auto text-center space-y-8">
-            <motion.h1 
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.5, ease: "easeOut" }}
-                  className="text-5xl md:text-6xl font-bold text-foreground"
-                >
-              Our Services
-            </motion.h1>
-            <motion.p 
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.6, ease: "easeOut" }}
-                  className="text-xl text-muted-foreground leading-relaxed"
-                >
-              Comprehensive solutions across trade facilitation and technology, designed to accelerate your global growth.
-            </motion.p>
+    <>
+      <PageHero
+        crumbs={meta.crumbs}
+        index="S"
+        label="Services"
+        title="Five disciplines."
+        accent="One engineering standard."
+        lede="From a single critical system to a product built from scratch, every engagement is designed, engineered and secured by the same team — with the same care we give our own products."
+        aside={
+          <ol className="t-mono space-y-2 text-ash">
+            {SERVICES.map((s) => (
+              <li key={s.slug}>
+                <a href={`#svc-${s.slug}`} className="hover:text-bone"><span className="text-coral">{s.index}</span> — {s.shortName}</a>
+              </li>
+            ))}
+          </ol>
+        }
+      />
+
+      <section className="bg-obsidian text-bone" aria-label="Service overview">
+        <div className="frame">
+          {SERVICES.map((s, i) => (
+            <Spread key={s.slug} i={i} />
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-bone text-ink" aria-labelledby="models-title">
+        <div className="frame py-24 md:py-36">
+          <Annotation index="→">Ways to work together</Annotation>
+          <h2 id="models-title" className="t-h1 mt-6 max-w-[16ch]">
+            <RevealText text="Shaped around the work, not a rate card." />
+          </h2>
+          <div className="mt-16 grid grid-cols-1 gap-px bg-ink/15 md:grid-cols-3">
+            {[
+              { t: "Defined project", b: "A fixed scope with clear deliverables and milestones — suited to a new product, a system or a review." },
+              { t: "Ongoing partnership", b: "A continuing engineering relationship for products that evolve: features, maintenance and security." },
+              { t: "Advisory", b: "Independent technical guidance — architecture, strategy and decisions — without a build commitment." },
+            ].map((m, i) => (
+              <FadeIn key={m.t} delay={i * 0.08} className="bg-bone p-8 md:p-10">
+                <p className="t-mono text-coral">0{i + 1}</p>
+                <h3 className="t-h3 mt-6">{m.t}</h3>
+                <p className="mt-4 text-ink/70">{m.b}</p>
+              </FadeIn>
+            ))}
           </div>
         </div>
       </section>
 
-
-      {/* Cybersecurity Services */}
-      <motion.section 
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6 }}
-        className="section-padding bg-[#111]"
-      >
-        <div className="container mx-auto px-4">
-          {/* Cybersecurity Subsection */}
-          <div>
-            <div className="mb-16">
-              <div className="inline-block mb-4">
-                <span className="px-4 py-2 bg-accent/20 text-accent rounded-full text-sm font-semibold">
-                  Cybersecurity Services
-                </span>
-              </div>
-              <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-                Cybersecurity & IT Solutions
-              </h2>
-              <p className="text-xl text-muted-foreground max-w-2xl">
-                Digital security innovation and enterprise protection.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {cybersecurityServices.map((service, index) => (
-                <div key={index} className="glass-effect p-8 rounded-xl hover:shadow-2xl transition-all duration-300 group hover:-translate-y-2 hover:shadow-[0_0_30px_rgba(249,115,22,0.15)] transition-all duration-500">
-                  <div className="w-14 h-14 bg-accent/20 rounded-lg flex items-center justify-center mb-6 group-hover:bg-accent/30 transition-all duration-300">
-                    <service.icon className="w-7 h-7 text-accent" />
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground mb-3">{service.title}</h3>
-                  <p className="text-muted-foreground mb-6 leading-relaxed">{service.description}</p>
-                  <ul className="space-y-2">
-                    {service.features.map((feature, i) => (
-                      <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <span className="w-1.5 h-1.5 bg-accent rounded-full"></span>
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-12 text-center">
-              <Link href="/cybersecurity">
-                <a>
-                  <Button variant="outline" className="flex items-center gap-2 mx-auto">
-                    Explore Cybersecurity <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </a>
-              </Link>
-            </div>
-          </div>
-
-          {/* App Development Subsection */}
-          <div className="mt-24 pt-24 border-t border-white/5">
-            <div className="mb-16">
-              <div className="inline-block mb-4">
-                <span className="px-4 py-2 bg-accent/20 text-accent rounded-full text-sm font-semibold">
-                  App Development
-                </span>
-              </div>
-              <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-                Building Innovative Mobile Applications for the Future
-              </h2>
-              <p className="text-xl text-muted-foreground max-w-2xl">
-                Delivering innovative mobile solutions through expert development, intuitive design, and reliable support.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-              {appServices.map((service, index) => (
-                <div key={index} className="glass-effect p-8 rounded-xl hover:shadow-2xl transition-all duration-300 group hover:-translate-y-2 hover:shadow-[0_0_30px_rgba(249,115,22,0.15)] transition-all duration-500">
-                  <div className="w-14 h-14 bg-accent/20 rounded-lg flex items-center justify-center mb-6 group-hover:bg-accent/30 transition-all duration-300">
-                    <service.icon className="w-7 h-7 text-accent" />
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground mb-3">{service.title}</h3>
-                  <p className="text-muted-foreground leading-relaxed">{service.description}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-12 text-center">
-              <Link href="/contact"><a>
-                  <Button variant="outline" className="flex items-center gap-2 mx-auto">
-                    Get Started <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </a></Link>
-            </div>
-          </div>
-        </div>
-      </motion.section>
-
-      {/* Industries */}
-      <motion.section 
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6 }}
-        className="section-padding bg-[#0a0a0a]"
-      >
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-              Industries We Serve
-            </h2>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Specialized expertise across diverse sectors and markets.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
-            {industries.map((industry, index) => (
-              <div key={index} className="glass-effect p-8 rounded-xl text-center hover:shadow-lg transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_0_30px_rgba(249,115,22,0.15)] transition-all duration-500">
-                <div className="text-4xl mb-4">{industry.icon}</div>
-                <h3 className="font-semibold text-foreground">{industry.name}</h3>
-              </div>
-            ))}
-          </div>
-        </div>
-      </motion.section>
-
-      {/* Service Delivery */}
-      <motion.section 
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6 }}
-        className="section-padding bg-[#111]"
-      >
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-              Our Approach
-            </h2>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Client-centric delivery focused on measurable results and sustainable growth.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            {[
-              { step: '1', title: 'Consultation', description: 'Understand your needs and objectives' },
-              { step: '2', title: 'Strategy', description: 'Develop customized solutions' },
-              { step: '3', title: 'Implementation', description: 'Execute with precision and care' },
-              { step: '4', title: 'Support', description: 'Ongoing optimization and growth' },
-            ].map((item, index) => (
-              <div key={index} className="bg-[#0a0a0a] rounded-xl p-6 border border-border text-center">
-                <div className="w-12 h-12 rounded-full bg-accent/20 flex items-center justify-center mx-auto mb-4">
-                  <span className="text-lg font-bold text-accent">{item.step}</span>
-                </div>
-                <h4 className="font-bold text-foreground mb-2">{item.title}</h4>
-                <p className="text-muted-foreground text-sm">{item.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </motion.section>
-
-      {/* CTA Section */}
-      <motion.section 
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6 }}
-        className="section-padding bg-gradient-to-r from-accent/20 via-background to-accent/10"
-      >
-        <div className="container mx-auto px-4 text-center">
-          <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
-            Ready to Transform Your Business?
-          </h2>
-          <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Discover how Skavelon Technologies can help you achieve your goals.
-          </p>
-          <Link href="/contact"><a>
-              <Button className="cta-button flex items-center gap-2 mx-auto">
-                Start Your Journey <ArrowRight className="w-4 h-4" />
-              </Button>
-            </a></Link>
-        </div>
-      </motion.section>
-    </div>
+      <ClosingCTA />
+    </>
   );
 }
